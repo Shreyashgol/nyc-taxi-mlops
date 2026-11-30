@@ -165,13 +165,22 @@ def build_messages(question: str, chunks: list[Chunk]) -> list[dict]:
     ]
 
 
-ALLOWED_TOOLS: set[str] = set()  # S7: which of the MCP server's tools the assistant may call
-TOOLS_PROMPT = ""  # S7: when to use which tool
+ALLOWED_TOOLS: set[str] = {"predict_duration", "query_zone_stats", "get_model_info"}  # S7: which of the MCP server's tools the assistant may call
+TOOLS_PROMPT = """
+
+You have access to the following operational tools via the system:
+- `predict_duration`: Use when the user asks for a predicted trip duration between two NYC TLC taxi zones at a given hour and day of week.
+- `query_zone_stats`: Use when the user asks for historical statistics (trip_count, median_duration_min, p90_duration_min) for a pickup zone.
+- `get_model_info`: Use when the user asks about the active ML model, its version, features, or performance.
+
+Always use these tools rather than inventing numbers when the question asks for trip estimates or zone statistics."""
 
 
 def allow_tool_call(name: str, arguments: dict, question: str) -> tuple[bool, str]:
     """S7: decide whether one tool call the model asked for may run (and what to say if not)."""
-    return name in ALLOWED_TOOLS, ""
+    if name not in ALLOWED_TOOLS:
+        return False, f"Tool {name} is not permitted."
+    return True, ""
 
 
 @asynccontextmanager

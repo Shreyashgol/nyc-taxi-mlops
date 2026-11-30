@@ -104,12 +104,45 @@ Metric = Literal["trip_count", "median_duration_min", "p90_duration_min"]
 
 @mcp.tool(description="Predict the duration in minutes of a yellow-taxi trip between two NYC TLC taxi zones, using the champion model.")
 async def predict_duration(pickup_zone: Zone, dropoff_zone: Zone, hour: Hour, day_of_week: Day) -> dict:
-    raise NotImplementedError("S7: predict_duration isn't built yet")
+    pid = zone_id(pickup_zone)
+    did = zone_id(dropoff_zone)
+    dow = DAYS.index(day_of_week.strip().lower())
+    body = {
+        "pickup_zone_id": pid,
+        "dropoff_zone_id": did,
+        "pickup_hour": hour,
+        "pickup_dow": dow,
+    }
+    res = await champion("POST", "/predict", body)
+    return {
+        "pickup_zone": pickup_zone,
+        "dropoff_zone": dropoff_zone,
+        "hour": hour,
+        "day_of_week": day_of_week,
+        "duration_minutes": res["duration_minutes"],
+        "model": res["model"],
+    }
 
 
 @mcp.tool(description="Historical trip statistics for one pickup zone from the zone_hour_stats mart.")
 def query_zone_stats(zone: Zone, metric: Metric, hour: Annotated[int | None, Field(ge=0, le=23, description="Optional: restrict to one pickup hour.")] = None) -> dict:
-    raise NotImplementedError("S7: query_zone_stats isn't built yet")
+    zid = zone_id(zone)
+    if metric not in METRICS:
+        raise ValueError(f"unknown metric {metric!r}; must be one of {METRICS}")
+    
+    wh = Warehouse()
+    if hour is not None:
+        sql = f"SELECT pickup_zone_id, pickup_hour, {metric} FROM marts.zone_hour_stats WHERE pickup_zone_id = :zid AND pickup_hour = :hour ORDER BY pickup_hour;"
+        rows = wh.query(sql, {"zid": zid, "hour": hour})
+    else:
+        sql = f"SELECT pickup_zone_id, pickup_hour, {metric} FROM marts.zone_hour_stats WHERE pickup_zone_id = :zid ORDER BY pickup_hour;"
+        rows = wh.query(sql, {"zid": zid})
+    
+    return {
+        "zone": zone,
+        "metric": metric,
+        "records": rows,
+    }
 
 
 @mcp.custom_route("/healthz", methods=["GET"])

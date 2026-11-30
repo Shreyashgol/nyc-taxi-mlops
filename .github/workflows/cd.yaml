@@ -92,8 +92,10 @@ jobs:
         if: inputs.rollback != true
         env:
           IMAGE_PREFIX: ghcr.io/${{ github.repository }}
+          LLM_HOST: ${{ vars.LLM_HOST }}
         run: |
           export IMAGE_PREFIX="${IMAGE_PREFIX,,}"
+          export LLM_HOST="${LLM_HOST}"
           colour="${{ steps.target.outputs.colour }}"
           tag="${{ steps.target.outputs.tag }}"
 

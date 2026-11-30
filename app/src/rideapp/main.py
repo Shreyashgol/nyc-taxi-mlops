@@ -18,6 +18,7 @@ from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_
 from pydantic import BaseModel, ConfigDict, Field
 
 from .assistant import router as assistant_router
+from .ui import router as ui_router
 
 # Median duration of 13,056,791 yellow-taxi trips, 2024-01..2024-04, keeping 0 < duration <= 180 min.
 STATIC_MEDIAN_MINUTES = 12.25
@@ -45,6 +46,7 @@ class PredictResponse(BaseModel):
 
 
 app = FastAPI(title="Ride app", version="1.0.0")
+app.include_router(ui_router)         # GET / and GET /zones (User Interface & zone metadata)
 app.include_router(assistant_router)  # POST /assist (S6): contracts/assistant-openapi.yaml
 
 # contracts/metrics.yaml (S5). Labels are bounded: route templates, never raw paths.

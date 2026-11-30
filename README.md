@@ -19,22 +19,22 @@ The platform predicts NYC yellow-taxi travel durations in real-time with sub-5ms
 
 ```mermaid
 flowchart TD
-    User([User / Browser]) -->|HTTP /| Traefik[Traefik Reverse Proxy :80]
+    User([User or Browser]) -->|HTTP /| Traefik[Traefik Reverse Proxy :80]
     
-    subgraph Serving [App & Serving Tier (ARM64 Graviton)]
+    subgraph Serving["App and Serving Tier - ARM64 Graviton"]
         Traefik -->|POST /predict| App[FastAPI App Gateway]
         Traefik -->|GET /| App
         App -->|Internal HTTP| Champion[Serving Champion :8001]
-        App -->|POST /assist| Assistant[RAG & MCP Assistant]
+        App -->|POST /assist| Assistant[RAG and MCP Assistant]
     end
 
-    subgraph DataWarehousing [Storage & Analytical Tier]
+    subgraph DataWarehousing["Storage and Analytical Tier"]
         S3Raw[(Raw TLC Parquet S3)] --> DagsterData[Dagster Ingestion Sensor]
         DagsterData --> Redshift[(Amazon Redshift Warehouse)]
         Redshift --> Marts[(Marts: zone_hour_stats)]
     end
 
-    subgraph MLOpsPipeline [Model Training & Governance]
+    subgraph MLOpsPipeline["Model Training and Governance"]
         Redshift --> DagsterTrain[Dagster Training Pipeline]
         DagsterTrain --> LightGBM[LightGBM Regressor]
         LightGBM --> MLflow[(MLflow Model Registry on RDS)]
@@ -42,16 +42,16 @@ flowchart TD
         ChallengerAlias -->|Approval Workflow| ChampionAlias[Alias: champion]
     end
 
-    subgraph GenAI [RAG & Agent Tooling]
+    subgraph GenAI["RAG and Agent Tooling"]
         Assistant -->|pgvector HNSW / IVFFlat| RDSVector[(RDS PostgreSQL pgvector)]
         Assistant -->|MCP Client| MCPHost[MCP Server :8002]
         MCPHost -->|Read-only lab_ro| Redshift
         MCPHost -->|Inference Call| Champion
         Assistant -->|Observability| Langfuse[Langfuse Cloud]
-        Assistant -->|LLM & Embeddings| LocalLLM[Qwen3-4B + Nomic-Embed on Graviton]
+        Assistant -->|LLM and Embeddings| LocalLLM[Qwen3-4B + Nomic-Embed on Graviton]
     end
 
-    subgraph Observability [Telemetry & Monitoring]
+    subgraph Observability["Telemetry and Monitoring"]
         App --> Alloy[Grafana Alloy Daemon]
         Alloy --> GrafanaCloud[(Grafana Cloud Prometheus)]
     end
